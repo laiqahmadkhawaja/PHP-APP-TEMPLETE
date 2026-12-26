@@ -150,7 +150,50 @@ If the app supports **Urdu** (or bilingual English/Urdu), **never** load Google 
 
 ---
 
-## 6. Update `.github/workflows/build.yml`
+## 6. Thermal Printing (Local PC USB, Bluetooth, Pictures, PDFs & Ledgers)
+
+When the app includes receipt, invoice, voucher, or ledger printing (58mm or 80mm thermal printers), implement printing **generically** so it works across **Bluetooth (Android APK)**, **Local PC USB Printer (Windows Share over Wi-Fi)**, and **System / PDF Print**:
+
+### 6.1 Local PC USB Printer (No Printer Wi-Fi Required)
+A USB thermal printer connected to a Windows PC (WAMP) can receive print jobs from mobile devices on the same Wi-Fi (or USB Tethering):
+1. **Windows Printer Sharing + Firewall (`allow_mobile_print.bat`):**
+   - Share the USB printer in Windows (*Printer Properties → Sharing → Share this printer*, e.g. `POS58` or `POS-80C`).
+   - Run the included `allow_mobile_print.bat` as Administrator on the PC to open **Port `80`** in Windows Firewall (required when Wi-Fi is on `Public` profile).
+2. **CORS Headers on PHP API:**
+   - Add CORS headers (`Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, POST, OPTIONS`, `Access-Control-Allow-Headers: Content-Type`) and handle `OPTIONS` preflight (`204`) so the offline Android APK (`http://127.0.0.1:<PORT>`) can `fetch()` print jobs to the PC's WAMP URL (`http://<PC-IP>/<AppFolder>/api.php`).
+3. **Backend Print Endpoints:**
+   - **`print_local`**: Accepts `{ escpos_base64, local_printer_share }`, validates share name (`^[A-Za-z0-9 _.-]+$` → `\\127.0.0.1\<share>` or UNC `\\host\share`), writes raw bytes to a temp `.bin` file, executes `cmd /c copy /b <tmpFile> <shareTarget>`, and deletes the temp file.
+   - **`print_local_pdf`**: Accepts `{ pdf_base64, header_escpos_base64, local_printer_share }`, optionally sends the ESC/POS shop header first, writes the PDF to a temp file, and prints via PowerShell `Start-Process -FilePath <tmpPdf> -Verb PrintTo -ArgumentList <PrinterName> -Wait`.
+4. **Settings UI:**
+   - Store `local_printer_share` (Windows Share Name) and `local_print_url` (optional PC IP/URL for Android APK mode; leave empty when opened directly in a mobile browser at `http://<PC-IP>/<AppFolder>`), with a **Test PC Print** button.
+   - Expose **PC USB Print** alongside **Bluetooth Print** and **System / PDF Print** in **all** print modals (bills, receipts, vouchers, ledgers, pictures, and PDFs).
+
+### 6.2 Paper Width (58mm vs 80mm) & Auto-Cutter Feed Fix
+1. **Dynamic Column & Image Width:**
+   - **58mm** printers use **32 columns** (and `384px` raster image width).
+   - **80mm** printers (e.g., share/model name matching `/80/i` or `paper_cols === 48`) use **48 columns** (and `576px` raster image width).
+   - Never hardcode 32-char separators if an 80mm printer is configured; compute `padLine()` and `=` / `-` separators from the active column count.
+2. **Prevent Footer Clipping on Auto-Cutter Printers:**
+   - Auto-cutter blades sit ~12–15mm above the print head. Sending `GS V 0x00` immediately after the footer cuts off the footer and leaves it at the top of the *next* receipt.
+   - Always feed 5 lines (`ESC d 5` = `0x1B 0x64 0x05`) and use `GS V 0x42 0x00` (`0x1D 0x56 0x42 0x00`) at the end of every receipt, voucher, ledger, and image print.
+
+### 6.3 Always Include Shop Header & Full-Black Picture Text
+1. **Mandatory Shop Header:**
+   - Every printed output — including **uploaded pictures, gallery/app-shared receipt screenshots, PDFs, and ledgers** — must prepend the app's configured **Shop/Business Header** (name, address, phone) on top (and optional footer at bottom).
+2. **Full-Black Adaptive Thresholding for Images (`GS v 0`):**
+   - When converting an image/screenshot to ESC/POS raster bitmap (`GS v 0`) on `<canvas>`, do **not** use a single fixed threshold (which makes light-gray or colored screenshot text faint/broken).
+   - Compute pixel luminance and apply an integral-image **local adaptive threshold** (e.g. `lum < 155 || (lum < 225 && lum < localMean - 16)`) so text in phone screenshots prints **solid full black** while keeping backgrounds clean white.
+
+### 6.4 Prevent `blob:` PDF Error in Android WebView
+- **Never** render a user-picked `blob:` PDF URL inside `<iframe src="blob:...">` in Android WebView — WebView delegates it to `DownloadListener` and fails with `Download error: unknown protocol: blob`.
+- Instead, display a clean PDF summary card (Shop Header, filename, size) with **PC USB Print** (reading the `File`/URL as Base64 via `FileReader` to `print_local_pdf`) and **System / PDF Print** buttons.
+
+### 6.5 Ledger / Statement Printing
+- On any Customer/Party/Account Ledger view, include a **Print Ledger** button that opens the standard print modal with Shop Header, party details, chronological entries, net balance, and footer formatted for thermal/PDF printing.
+
+---
+
+## 7. Update `.github/workflows/build.yml`
 
 1. Verify `rsync` excludes in the packaging step:
    - Exclude `.git`, `.github`, `android`, `backups`, `database/*.db*`, `*.log`, and any large dev-only folders (`node_modules`, `tests`, etc.).
@@ -159,7 +202,7 @@ If the app supports **Urdu** (or bilingual English/Urdu), **never** load Google 
 
 ---
 
-## 7. Verification & Push Procedure
+## 8. Verification & Push Procedure
 
 Before pushing to GitHub:
 1. **PHP Syntax Check:** Run `php -l` on all modified `.php` files to ensure zero syntax errors.
