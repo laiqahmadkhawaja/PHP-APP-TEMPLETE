@@ -1,6 +1,6 @@
 Template UX Guide: Page Transitions, Loading States, Micro-Animations & Pull-to-Refresh
 
-This guide documents the mobile-first animation and gesture layer added to ClearWallet so you can copy it directly into the PHP-to-APK template repository.
+This guide documents the mobile-first animation and gesture layer you can reuse across `PHP-APP-TEMPLETE` apps (using your app's own `--brand-primary`, `--brand-dark`, and `--brand-accent` CSS tokens).
 
 1. HTML Additions (index.php)
 
@@ -19,10 +19,10 @@ A. Top Progress Bar & Pull-to-Refresh
 css
 #top-progress-bar {
     position: sticky; top: 56px; z-index: 49; height: 3px; width: 100%;
-    background: rgba(19, 70, 50, 0.12); overflow: hidden;
+    background: color-mix(in srgb, var(--brand-primary) 14%, transparent); overflow: hidden;
 }
 .tpb-fill {
-    width: 45%; height: 100%; background: var(--gold); border-radius: 99px;
+    width: 45%; height: 100%; background: var(--brand-accent); border-radius: 99px;
     animation: tpbSlide 1s infinite cubic-bezier(0.4, 0, 0.2, 1);
 }
 @keyframes tpbSlide {
@@ -32,12 +32,12 @@ css
 #ptr-indicator {
     display: flex; align-items: center; justify-content: center; gap: 8px;
     height: 0; overflow: hidden; opacity: 0;
-    color: var(--green-primary); font-size: 12.5px; font-weight: 700;
+    color: var(--brand-primary); font-size: 12.5px; font-weight: 700;
     transition: height 0.2s ease, opacity 0.2s ease;
 }
 #ptr-indicator.ptr-pulling { transition: none; }
 #ptr-indicator .ptr-spinner { display: inline-flex; transition: transform 0.2s ease; }
-#ptr-indicator.ptr-ready .ptr-spinner { transform: rotate(180deg); color: var(--green-dark); }
+#ptr-indicator.ptr-ready .ptr-spinner { transform: rotate(180deg); color: var(--brand-dark); }
 #ptr-indicator.ptr-refreshing .ptr-spinner { animation: spin360 0.75s linear infinite; }
 B. Directional Page Switching (RTL-Aware)
 css

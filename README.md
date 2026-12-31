@@ -3,7 +3,9 @@
 Turn any PHP/MySQL web application into a **fully offline Android APK** with embedded **PHP 8.3 + SQLite3** and **automatic GitHub Releases OTA updates**.
 
 ## For AI Agents
-Read [`TEMPLATE_AGENT_GUIDE.md`](./TEMPLATE_AGENT_GUIDE.md) before making any changes. It contains the full migration checklist, MySQL-to-SQLite3 conversion rules, Android/Gradle customization steps, offline Urdu/RTL setup, and NDK/build pitfalls to avoid.
+Read [`TEMPLATE_AGENT_GUIDE.md`](./TEMPLATE_AGENT_GUIDE.md) and [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md) before making any changes.
+- When adapting an existing PC PHP/MySQL app, **preserve the PC desktop interface** and follow the **Hybrid PC + Offline Android APK** pattern in [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md) (modeled after `laiqahmadkhawaja/Kiryana`).
+- Every new app must use its own **unique icon, brand palette, card styling, and domain layout** — never clone another app's look.
 
 ## Included Components
 - `android/` — Android WebView + embedded PHP server wrapper (`MainActivity.java`)

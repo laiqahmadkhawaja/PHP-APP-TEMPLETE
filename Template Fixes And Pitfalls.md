@@ -106,3 +106,10 @@ Add these rules to your `TEMPLATE_AGENT_GUIDE.md` (or keep as a checklist) so fu
 - **Symptom**: `WebView Error: net::ERR_UNKNOWN_URL_SCHEME` when opening `https://wa.me/...` or `whatsapp://send/...`.
 - **Cause**: `shouldOverrideUrlLoading` returned `false`, forcing WebView to load `whatsapp://` internally instead of handing it off to Android.
 - **Fix**: In `MainActivity.java` `shouldOverrideUrlLoading`, allow only `BASE_URL` (`http://127.0.0.1:...`) inside WebView and open all external URLs/schemes via `Intent(Intent.ACTION_VIEW, uri)` returning `true`.
+
+---
+
+## 10. `Call to undefined function glob()` on Android APK
+- **Symptom**: `Fatal error: Uncaught Error: Call to undefined function glob()` on first launch (e.g. on the login or index page).
+- **Cause**: `libphp_cli.so` is cross-compiled against Android NDK API 24 (`minSdk 24`), and Android Bionic `libc` did not add `glob(3)` until API 28 — so PHP omits `glob()` at compile time.
+- **Fix**: Keep `config/android_compat.php` (which provides a pure-PHP `glob()` + `GLOB_*` polyfill) and keep `-d auto_prepend_file=<www>/config/android_compat.php` in `MainActivity.java` `bootOfflineServer()`.

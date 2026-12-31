@@ -483,17 +483,34 @@ public class MainActivity extends AppCompatActivity {
             }
             phpBin.setExecutable(true);
 
-            ProcessBuilder pb = new ProcessBuilder(
-                    phpBin.getAbsolutePath(),
-                    "-d", "session.save_path=" + tmpDir.getAbsolutePath(),
-                    "-d", "sys_temp_dir=" + tmpDir.getAbsolutePath(),
-                    "-d", "upload_max_filesize=64M",
-                    "-d", "post_max_size=64M",
-                    "-d", "display_errors=1",
-                    "-S", "127.0.0.1:" + PORT,
-                    "-t", wwwDir.getAbsolutePath()
-            );
+            java.util.List<String> cmd = new java.util.ArrayList<>();
+            cmd.add(phpBin.getAbsolutePath());
+            cmd.add("-d");
+            cmd.add("session.save_path=" + tmpDir.getAbsolutePath());
+            cmd.add("-d");
+            cmd.add("sys_temp_dir=" + tmpDir.getAbsolutePath());
+            cmd.add("-d");
+            cmd.add("upload_tmp_dir=" + tmpDir.getAbsolutePath());
+            cmd.add("-d");
+            cmd.add("upload_max_filesize=64M");
+            cmd.add("-d");
+            cmd.add("post_max_size=64M");
+            cmd.add("-d");
+            cmd.add("display_errors=1");
+            File compatFile = new File(wwwDir, "config/android_compat.php");
+            if (compatFile.exists()) {
+                cmd.add("-d");
+                cmd.add("auto_prepend_file=" + compatFile.getAbsolutePath());
+            }
+            cmd.add("-S");
+            cmd.add("127.0.0.1:" + PORT);
+            cmd.add("-t");
+            cmd.add(wwwDir.getAbsolutePath());
+
+            ProcessBuilder pb = new ProcessBuilder(cmd);
             Map<String, String> env = pb.environment();
+            env.put("APP_DB_DRIVER", "sqlite");
+            env.put("APP_SQLITE_PATH", dbFile.getAbsolutePath());
             env.put("KIRYANA_DB_DRIVER", "sqlite");
             env.put("KIRYANA_SQLITE_PATH", dbFile.getAbsolutePath());
             env.put("TMPDIR", tmpDir.getAbsolutePath());

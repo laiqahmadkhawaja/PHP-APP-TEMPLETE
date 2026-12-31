@@ -1,59 +1,73 @@
-# Mobile-First Offline PHP App — Complete UI Design System & Process
+# Mobile-First Offline PHP App — UI Architecture & UX Guide
 
-> **Reference Implementation:** Derived from the **RaseedKhata** POS & Ledger UI architecture. Use this guide as the complete design blueprint when building or restyling any offline-first PHP + Android WebView app from `PHP-APP-TEMPLETE`.
+> **Important for AI Agents:**
+> - **Existing PC Web Apps:** Do **NOT** use this `480px` mobile-only shell to overwrite an existing PC/Desktop PHP app! If the app is meant to open on PC as well as Android, follow [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md) so the PC desktop interface stays 100% intact.
+> - **Brand-New Mobile-Only Apps:** Use this guide for mobile-first UX ergonomics and offline patterns — **NOT as a fixed visual theme to clone.** Every app you build **must have its own distinct brand identity**: a domain-appropriate **color palette**, **card & surface styling**, **custom app icon**, and **screen/navigation layout** tailored to the app's actual workflow. Never copy-paste the same green/gold colors, identical card arrangement, or Kiryana/Wallet tabs into unrelated apps.
 
 ---
 
-## 1. Design Philosophy & Core Principles
+## 1. Design Philosophy & Core UX Principles
 
-1. **Mobile-First App Shell (`480px` Max Width):**
-   - Renders as a native-feeling mobile app inside Android `WebView` and mobile browsers, and centers cleanly as a `480px` column on desktop screens (`min-height: 100dvh`, subtle outer shadow on `#EAE6EE` backdrop).
+1. **Mobile-First App Shell (`480px` Max Width, or Responsive Tablet/Desktop where appropriate):**
+   - Renders as a native-feeling mobile app inside Android `WebView` and mobile browsers, and centers cleanly on desktop screens (`min-height: 100dvh`, subtle outer shadow on a soft neutral backdrop).
    - Disable accidental tap highlights (`-webkit-tap-highlight-color: transparent`), pull-to-refresh bounce (`overscroll-behavior-y: contain`), and pinch-zoom (`maximum-scale=1.0, user-scalable=no`).
 2. **100% Offline Assets:**
    - **Never** use external CDNs for fonts, icons, or CSS frameworks.
    - Bundle fonts locally (`assets/vendor/fonts/fonts.css` — **Inter** for Latin/numbers, **Gulzar** for Urdu/Arabic) and use inline **SVG icons** (`20px–24px`, `stroke-width: 1.9–2.2`).
 3. **Thumb-Friendly Ergonomics:**
    - Sticky Top Bar (`56px`) for context & back navigation.
-   - Sticky Bottom Navigation (`5` tabs with a raised center action pill) for one-handed reach.
-   - Bottom-sheet modals (`.modal-sheet`) instead of center-screen desktop popups.
+   - Sticky Bottom Navigation (`3–5` tabs matching the app's real modules) for one-handed reach — use a raised center action pill only when the app has a clear primary hub action.
+   - Bottom-sheet modals (`.modal-sheet`) instead of center-screen desktop popups for mobile forms and confirmations.
 4. **Print-Ready Thermal Preview:**
-   - Every receipt, voucher, ledger, picture, or PDF uses a standardized `.thermal-paper` preview card with Shop Header on top, monospace alignment, and `@media print` isolation.
+   - Every receipt, voucher, ledger, picture, or PDF uses a clean `.thermal-paper` preview card with Shop/Business Header on top, monospace alignment, and `@media print` isolation.
 
 ---
 
-## 2. Design Tokens (CSS Variables)
+## 2. Unique Brand Identity & Design Tokens (CSS Variables)
 
-Define all colors, surfaces, and radii in `:root` at the top of `assets/css/app.css` so an entire app can be re-themed by changing only `:root`:
+Define all colors, surfaces, shadows, and radii in `:root` at the top of `assets/css/app.css` using **semantic token names** (never hardcode one app's colors like `--green-primary` or `#134632` across different apps):
 
 ```css
 :root {
-    /* Brand Primary Palette */
-    --green-dark: #0E3325;
-    --green-primary: #134632;
-    --green-mid: #1B5E43;
-    --green-soft: #E5EFEA;
+    /* Brand Primary & Accent Palette — MUST be chosen uniquely for this app */
+    --brand-dark: #...;        /* Deep header / splash gradient start */
+    --brand-primary: #...;     /* Main interactive & top-bar color */
+    --brand-mid: #...;         /* Hover / secondary gradient stop */
+    --brand-soft: #...;        /* Tinted badge / soft button background */
+    --brand-accent: #...;      /* Complementary highlight / CTA accent */
+    --brand-accent-soft: #...; /* Soft highlight background */
 
-    /* Accent & Semantic Colors */
-    --gold: #F5B82E;
-    --gold-soft: #FEF3C7;
-    --maroon: #6B1818;
-    --maroon-soft: #FDECEC;
-    --red: #C62828;
+    /* Semantic Status Colors */
+    --danger: #...;
+    --danger-soft: #...;
+    --success: #...;
+    --success-soft: #...;
 
-    /* Neutral Surfaces & Text */
-    --bg: #F5F2F7;
+    /* Neutral Surfaces & Text (vary warmth/coolness & card style per app) */
+    --bg: #...;
     --card: #FFFFFF;
-    --card-muted: #ECE8F0;
+    --card-muted: #...;
     --text: #111827;
     --text-muted: #6B7280;
-    --border: #E2DCE8;
+    --border: #...;
 
-    /* Border Radii */
+    /* Shape & Elevation (vary per app: crisp, soft-rounded, or pill-heavy) */
     --radius-lg: 18px;
     --radius-md: 14px;
     --radius-sm: 10px;
+    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 ```
+
+### Choosing a Distinct Palette & Card Style per Domain
+Before writing CSS, pick a **unique palette, surface tone, and card style** that fits the business domain (never reuse the default green/gold palette unless the user specifically asks for it):
+- **Manufacturing / Factory ERP:** Deep Slate or Charcoal Navy (`#1E293B` / `#334155`) + Industrial Amber/Copper (`#D97706`), crisp bordered cards (`1px solid var(--border)`), compact `10px–12px` radii.
+- **Healthcare / Clinic / Pharmacy:** Clean Medical Teal or Cobalt (`#0F766E` or `#1D4ED8`) + Mint/Sky soft tints, airy white cards with soft shadows, `16px–20px` radii.
+- **Retail / POS / Supermarket:** Vibrant Indigo or Royal Blue (`#3730A3` / `#4338CA`) + Coral or Emerald accent, high-contrast price badges and bold tap tiles.
+- **Furniture / Woodwork / Interior:** Warm Walnut/Terracotta (`#7C2D12` / `#9A3412`) + Sand/Cream surfaces (`#FAF7F2`) + Brass accent (`#B45309`).
+- **Education / School / Academy:** Deep Plum or Academic Navy (`#1E3A8A` / `#5B21B6`) + Warm Gold/Sky accents, structured list rows.
+
+*(Treat these as inspiration — invent fresh, high-contrast, accessible palettes for each project.)*
 
 ### Typography Rules
 - **Base Font:** `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
@@ -64,92 +78,71 @@ Define all colors, surfaces, and radii in `:root` at the top of `assets/css/app.
 
 ## 3. App Shell & Global Overlays (`index.php`)
 
-Every app follows this exact DOM layer stack from top (`z-index`) to bottom:
+Structure the shell cleanly from top (`z-index`) to bottom, styled with the app's own `--brand-*` tokens:
 
 1. **Branded Splash Loader (`#splash-loader`, `z-index: 9999`):**
-   - Fullscreen gradient (`linear-gradient(160deg, #0E3325 0%, #134632 60%, #18573E 100%)`).
-   - Centered `82px × 82px` rounded-square logo ring (`border-radius: 24px`, subtle gold border `rgba(245,184,46,0.45)`, gentle `splashPulse` animation).
-   - App title (`24px`, `font-weight: 800`), subtitle (`13px`), and `170px × 4px` animated gold progress bar (`.splash-bar-fill`).
-   - Fades out smoothly (`.fade-out`) once `bootstrap` API data finishes loading.
+   - Fullscreen gradient using `var(--brand-dark)` and `var(--brand-primary)`.
+   - Centered app logo mark (custom inline SVG matching the app's domain, **not** a generic shop icon), app title (`24px`, `font-weight: 800`), subtitle (`13px`), and animated progress bar using `var(--brand-accent)`.
+   - Fades out smoothly (`.fade-out`) once initial data finishes loading.
 
-2. **PIN Lock Screen (`#pin-lock-screen`, optional security layer):**
-   - Centered `.pin-box` with app monogram badge (`.pin-logo`), title, 4–6 `.pin-dot` indicators (shake animation on wrong PIN), `3 × 4` numeric keypad (`1–9`, `CLR`, `0`, `⌫`), and full-width `.btn-gold` Unlock button.
+2. **Login / PIN Lock Screen (when the app uses authentication):**
+   - Centered card with custom app SVG icon, title, and domain-appropriate login or numeric PIN keypad.
+   - Styled with `var(--brand-primary)` and `var(--brand-accent)` — never hardcoded green.
 
 3. **Main `.app-shell` (`max-width: 480px`):**
-   - **Top Bar (`#top-bar`, `56px` sticky, `--green-primary`):**
+   - **Top Bar (`#top-bar`, `56px` sticky, `var(--brand-primary)` or clean surface header):**
      - `#top-back-btn` (shown only on subviews)
      - `#top-home-badge` (shown on root tabs)
-     - `#top-title` (Shop Name or current screen title)
+     - `#top-title` (App/Business Name or current screen title)
      - `#top-action-btn` (optional contextual icon button)
    - **Dynamic View Container (`#app-view`):**
      - Scrollable main content area with bottom padding so content clears the bottom nav bar.
    - **Bottom Navigation (`#bottom-nav`, sticky bottom):**
-     - 5 tabs in a balanced row: `Home` | `Register` | **Center Elevated Pill (`Wallets`)** | `Reports` | `More`.
-     - Center tab uses `.nav-wallet-pill` (gold/primary elevated circular/pill badge) for the app's primary financial/action hub.
+     - Tailor the **3–5 tabs** to the app's actual core workflows (e.g., `Dashboard | Production | Orders | Stock | More` for a factory; `Home | Patients | Visits | Billing | More` for a clinic). Do **not** blindly copy `Home | Register | Wallets | Reports | More` if the app does not have wallets or registers.
 
 4. **Modal Sheet (`#modal-overlay` + `#modal-sheet`):**
-   - Darkened backdrop + bottom-anchored white sheet (`border-radius: 22px 22px 0 0`, max-width `480px`) with title, close `×` button, and scrollable body.
+   - Darkened backdrop + bottom-anchored sheet (`border-radius: 22px 22px 0 0`, max-width `480px`) with title, close `×` button, and scrollable body.
 
 5. **Toast (`#toast`) & Hidden Print Area (`#print-area`):**
-   - `.toast`: Dark pill notification centered near the bottom.
+   - `.toast`: High-contrast pill notification centered near the bottom.
    - `#print-area`: Hidden on screen; exclusively shown in `@media print` (`@page { margin: 0; }`).
 
 ---
 
-## 4. Core UI Components & Screen Patterns
+## 4. Tailoring Screen Layouts & Card Styling
 
-### A. Home Dashboard
-1. **Hero Card:** Dark green gradient card showing today's headline KPI (e.g. Total Earned / Sales) in large bold numerals + secondary metric chips.
-2. **Horizontal Strip:** `overflow-x: auto` card row for Wallets / Cashboxes / Accounts with live balances.
-3. **Quick Actions Row:** 3-column grid of rounded square icon tiles (e.g. *Quick Bill*, *Udhaar Khata*, *Close the Day*).
-4. **Feature / Share Card:** Highlighted card with step-by-step instructions and a 2-button grid (`.bank-btn-grid-2`) for file/receipt actions.
-5. **Recent Activity List:** `.section-head` ("Recent Activity" + link) followed by `.list-stack` of `.list-card` rows (left: title + muted timestamp/subtitle; right: color-coded amount `.amt-green` / `.amt-red`).
+Do **not** force every app into the exact same Home Dashboard block order. Choose and arrange components based on what the user actually needs to see first:
 
-### B. POS / Quick Bill Screen
-- **Search + Category Filter:** Sticky search input + horizontal scrollable category pill buttons (`.cat-pill`, `.active` in `--green-primary`).
-- **Product Grid:** Tap-friendly cards showing product name, price badge, and instant `+1` tap feedback.
-- **Sticky Cart Bar / Checkout Modal:** Shows item count, total, payment method / Udhaar split, and **Save & Print Bill**.
-
-### C. Party / Customer Ledger Screen
-- **Summary Banner (`.udhaar-banner`):** Maroon or green gradient banner showing phone/label and large net balance.
-- **Dual Action Buttons:** 2-column grid (`+ Give Udhaar` in `.btn-maroon`, `Receive Payment` in `.btn-primary`).
-- **Ledger History Header:** `.section-head` with **Ledger History** title on the left and **Print Ledger** button (`.btn-soft`) on the right.
-- **Chronological Entries:** `.list-card` items clickable to open individual Voucher print modals.
-
-### D. Button Hierarchy
-- `.btn-primary`: Solid `--green-primary` with white bold text (primary submit/print actions).
-- `.btn-gold`: Solid `--gold` with dark text (unlock/highlight actions).
-- `.btn-maroon`: Solid `--maroon` with white text (debit/udhaar actions).
-- `.btn-soft`: `--green-soft` background with `--green-primary` text (secondary actions like Print Ledger, Select Printer).
-- `.btn-outline`: Transparent/white with `1.5px solid var(--border)` (cancel, System/PDF print, Test print).
-- `.btn-lg`: Full-width (`width: 100%`) large tap target (`padding: 13px 16px`, `border-radius: 12px`).
-
-### E. Thermal Receipt Preview (`.thermal-paper`)
-Used inside print modals for Bills, Bank Receipts, Vouchers, Ledgers, Pictures, and PDFs:
-- Paper-white card with subtle dashed border, monospace font (`'Courier New', monospace`), `12px–13px` size.
-- `.tp-center` + `.tp-shop` (bold shop name, address, phone).
-- `.tp-sep-double` (`border-top: 2px dashed #333`) & `.tp-sep` (`1px dashed #999`).
-- `.tp-row`: `display: flex; justify-content: space-between;` for aligned label/value pairs.
-- `.tp-total`: Larger bold summary row.
+- **Dashboard / Home Variations (pick what fits the domain):**
+  - *KPI Grid + Action Tiles:* 2×2 compact metric grid + 2-column or 4-column quick actions (great for ERP, Inventory, Clinic).
+  - *Hero Summary + Horizontal Strip:* Highlighted gradient banner + scrollable account/machine/status strip (great for Wallets, Cashbook, Factory Lines).
+  - *Search-First + Quick List:* Immediate search bar + filter chips + live status cards (great for POS, Billing, Patient Queue).
+- **Card Styling Variations:**
+  - Vary between **elevated white cards** (`box-shadow`), **crisp bordered cards** (`1px solid var(--border)`), **left-accent-stripe status cards** (`border-left: 4px solid ...`), or **tinted metric tiles** (`var(--brand-soft)`).
+- **Button Hierarchy:**
+  - `.btn-primary`: Solid `var(--brand-primary)` with contrasting text.
+  - `.btn-accent`: Solid `var(--brand-accent)` with high-contrast text.
+  - `.btn-danger`: Solid `var(--danger)` for destructive or debit actions.
+  - `.btn-soft`: `var(--brand-soft)` background with `var(--brand-primary)` text.
+  - `.btn-outline`: Transparent/card surface with `1.5px solid var(--border)`.
+  - `.btn-lg`: Full-width (`width: 100%`) large tap target (`padding: 13px 16px`, `border-radius: var(--radius-sm)`).
+- **Thermal Receipt Preview (`.thermal-paper`):**
+  - Paper-white card with subtle dashed border, monospace font (`'Courier New', monospace`), `12px–13px` size, `.tp-center` + `.tp-shop`, `.tp-sep-double`, `.tp-sep`, `.tp-row`, `.tp-total`.
 
 ---
 
 ## 5. Step-by-Step Designing Process for a New App
 
-When adapting a new PHP app to this UI design system:
-
-1. **Step 1 — Brand Identity & Tokens:**
-   - Choose `--green-primary` (or your brand's dark primary), `--green-dark`, `--gold` accent, and update `<meta name="theme-color">` + `<title>` in `index.php`.
-   - Update the inline SVG logo in `#splash-loader` and `.pin-logo` initials.
-2. **Step 2 — App Shell Setup:**
-   - Copy `assets/css/app.css`, `assets/css/rtl.css`, and `assets/vendor/fonts/` into the new project.
-   - Build `index.php` with `#splash-loader`, `#pin-lock-screen`, `.app-shell` (`#top-bar`, `#app-view`, `#bottom-nav`), `#modal-overlay`, `#toast`, and `#print-area`.
+1. **Step 1 — Brand Identity, Icon & Tokens:**
+   - Pick a unique `--brand-primary`, `--brand-dark`, `--brand-accent`, and surface palette tailored to the app's domain.
+   - Update `<meta name="theme-color">`, `<title>`, the inline SVG logo in `#splash-loader`/login, and the Android launcher icon + `styles.xml` to match.
+2. **Step 2 — App Shell & Navigation Setup:**
+   - Include `assets/css/rtl.css` and `assets/vendor/fonts/` for offline typography.
+   - Design `#bottom-nav` tabs and dashboard layout around the app's actual domain entities (not a fixed clone).
 3. **Step 3 — Route & State Architecture (`assets/js/app.js`):**
-   - Load initial data via `api('bootstrap')`, then fade out `#splash-loader`.
-   - Use a simple `setRoute(tab, subview)` router that updates `#app-view`, `#top-title`, `#top-back-btn`, and active `#bottom-nav` tab.
-   - Render all forms, confirmations, and print previews inside `openModal(title, html)` bottom sheets.
-4. **Step 4 — Printing & Media Integration:**
-   - Include `buildShopHeaderHtml()` and `buildShopFooterHtml()` on every printable preview.
-   - Route all print actions through `openPrintModal()` offering **PC USB Print**, **Bluetooth Print**, and **System / PDF Print** (following Section 6 of `TEMPLATE_AGENT_GUIDE.md`).
+   - Load initial data via `api('bootstrap')` (or server-rendered PHP views where appropriate), then fade out `#splash-loader`.
+   - Use smooth transitions, skeleton loaders, and bottom-sheet modals (`openModal(title, html)`).
+4. **Step 4 — Printing & Media Integration (if applicable):**
+   - Include business header/footer on printable previews and offer **PC USB Print**, **Bluetooth Print**, and **System / PDF Print** (see Section 6 of `TEMPLATE_AGENT_GUIDE.md`).
 5. **Step 5 — Mobile & Offline Verification:**
-   - Test in Chrome DevTools Mobile View (`390 × 844`) and on an actual Android device: verify no horizontal overflow, smooth bottom-sheet scrolling, crisp Urdu/English text (`fonts.css` + `rtl.css`), and working `@media print` / thermal output.
+   - Test in Chrome DevTools Mobile View (`390 × 844`) and on an Android device: verify no horizontal overflow, crisp Urdu/English text (`fonts.css` + `rtl.css`), distinct visual identity, and working `@media print` output.

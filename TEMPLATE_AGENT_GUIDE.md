@@ -41,10 +41,17 @@ These issues were encountered and solved during development. **Never undo or bre
    - Do **not** pass deprecated `--tools` flags to `sdkmanager`. Keep `"platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"`.
 6. **Cleartext Localhost Traffic:**
    - Keep `android:usesCleartextTraffic="true"` in `AndroidManifest.xml` so `WebView` can load `http://127.0.0.1:<PORT>/`.
+7. **Missing `glob()` on Android Bionic API 24 (`config/android_compat.php`):**
+   - `libphp_cli.so` is cross-compiled against Android API 24 (`minSdk 24`), and Bionic `libc` did not include `glob(3)` until API 28 — so PHP's native `glob()` is undefined at runtime (`Call to undefined function glob()`).
+   - **Never delete `config/android_compat.php`** and keep `-d auto_prepend_file=<www>/config/android_compat.php` in `MainActivity.java` `bootOfflineServer()` so `glob()` and `GLOB_*` constants are always polyfilled automatically on every request.
 
 ---
 
 ## 3. Step-by-Step Customization Checklist for Every New App
+
+> **Design Identity & Preserve PC Interface (Never Clone / Never Overwrite):**
+> - **Preserve PC Interface:** When adapting an existing PHP/MySQL web app, **NEVER overwrite or destroy its PC/Desktop layout** (sidebar, multi-column tables, hotkeys). Follow [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md) (modeled on `laiqahmadkhawaja/Kiryana`) so the exact same codebase runs cleanly on **PC (`>= 768px`, MySQL)** and **Android APK (`< 768px` responsive drawer, SQLite3)**.
+> - **Unique Brand Identity:** Only use [`UI_DESIGN_GUIDE.md`](./UI_DESIGN_GUIDE.md) for brand-new mobile-only apps, and **always** give every app its own **unique App Icon**, **domain-appropriate color palette**, **distinct card styling**, and **tailored navigation/layout**. Never leave the default Kiryana shop icon or `#166534` / `#134632` green colors.
 
 When setting up a new app from this template, gather or confirm the following values (ask the user only if ambiguous, otherwise derive cleanly from the repo/app name):
 - **App Name** (e.g. `Clinic POS`)
@@ -52,10 +59,17 @@ When setting up a new app from this template, gather or confirm the following va
 - **GitHub Owner & Repo Name** (e.g. `laiqahmadkhawaja/ClinicPOS`)
 - **Local PHP Server Port** (e.g. `18081` — use a unique port if multiple apps may run on the same device)
 - **SQLite Database Filename** (e.g. `clinic.db`)
+- **Brand Palette & Icon Concept** (unique primary/accent colors + domain-specific icon)
 
-### Step A: Update App Icon
-1. Replace the launcher icons in `android/app/src/main/res/mipmap-mdpi/`, `mipmap-hdpi/`, `mipmap-xhdpi/`, `mipmap-xxhdpi/`, `mipmap-xxxhdpi/` (and `mipmap-anydpi-v26/` if adaptive icons are used) with the new app's icon (`ic_launcher.png` / `ic_launcher_round.png`).
-2. If the user provided a logo image in the PHP project (e.g. `assets/logo.png`), generate/resize the mipmap icons from it (or keep a clean default if none exists and note it).
+### Step A: Update App Icon & Android Theme Colors (Mandatory)
+**Never leave the template's default Kiryana shop awning icon or `#166534` green theme.**
+1. **If the user provided a logo image** in the PHP project (e.g. `assets/logo.png`), generate/resize `ic_launcher.png` and `ic_launcher_round.png` into `android/app/src/main/res/mipmap-mdpi/`, `mipmap-hdpi/`, `mipmap-xhdpi/`, `mipmap-xxhdpi/`, `mipmap-xxxhdpi/` (or reference it cleanly in adaptive icon XML).
+2. **If no image is provided**, design a **custom vector launcher icon** representing the new app's domain (e.g., chair/factory for furniture, medical cross/stethoscope for clinic, book/cap for school, box/gear for inventory):
+   - Update `android/app/src/main/res/drawable/ic_launcher_background.xml` with the new app's brand gradient/colors.
+   - Update `android/app/src/main/res/drawable/ic_launcher_foreground.xml` with a clean `<vector>` icon centered in the `24..84` safe zone of the `108dp × 108dp` viewport.
+   - Update `android/app/src/main/res/drawable/ic_launcher_legacy.xml` to match.
+3. **Update `android/app/src/main/res/values/styles.xml`:**
+   - Replace `colorPrimary`, `colorPrimaryDark`, and `colorAccent` (`#166534` / `#14532d`) with the new app's brand colors.
 
 ### Step B: Update `android/app/build.gradle`
 1. Update `namespace` and `defaultConfig.applicationId` to the new unique ID (e.g. `com.yourcompany.clinicpos`).
@@ -125,9 +139,10 @@ Scan **all** `.php` and `.sql` files in the project (especially `setup.php`, mig
 | `TRUNCATE TABLE x` | `DELETE FROM x` |
 | `LOCK TABLES` / `SET FOREIGN_KEY_CHECKS` | Skip/no-op in SQLite (`PRAGMA foreign_keys = OFF;` if needed) |
 
-### Step E3: PHP Extensions Compatibility
+### Step E3: PHP Extensions & Functions Compatibility
 Remember that the embedded Android PHP 8.3 CLI is compiled with:
 - `--enable-cli`, `--enable-session`, `--enable-ctype`, `--enable-filter`, `--enable-mbstring` (without mbregex), `--enable-pdo`, `--with-pdo-sqlite`, `--with-sqlite3`.
+- **`glob()` Compatibility:** Android API 24 Bionic `libc` lacks `glob(3)`, so `libphp_cli.so` does not have native `glob()`. Keep `config/android_compat.php` and the `-d auto_prepend_file=...` flag in `MainActivity.java` intact so `glob()` works automatically across all PHP files.
 - **Check the PHP codebase** for dependencies on missing extensions (e.g. `gd`, `curl`, `zip`, `intl`, `mysqli` without wrapper, `mb_ereg_*`). Replace or guard any calls to unavailable extensions so the app never fatal-errors on Android.
 
 ---
