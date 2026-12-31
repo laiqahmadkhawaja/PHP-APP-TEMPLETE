@@ -4,8 +4,9 @@ Turn any PHP/MySQL web application into a **fully offline Android APK** with emb
 
 ## For AI Agents
 Read [`TEMPLATE_AGENT_GUIDE.md`](./TEMPLATE_AGENT_GUIDE.md) and [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md) before making any changes.
-- When adapting an existing PC PHP/MySQL app, **preserve the PC desktop interface** and follow the **Hybrid PC + Offline Android APK** pattern in [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md) (modeled after `laiqahmadkhawaja/Kiryana`).
-- Every new app must use its own **unique icon, brand palette, card styling, and domain layout** — never clone another app's look.
+- When adapting an existing PC PHP/MySQL app, **preserve the PC desktop interface** and build a separate mobile version (`mobile/`) following [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md).
+- Before finishing, verify every item in [`MOBILE_QUALITY_CHECKLIST.md`](./MOBILE_QUALITY_CHECKLIST.md) (native download/print/share, unclipped ledger exports, unique icon/palette/layout).
+- For two-tier Web OTA (`www-update.zip`) + Native APK self-updates (`versionCode`), follow [`APK_AUTO_UPDATE_GUIDE.md`](./APK_AUTO_UPDATE_GUIDE.md).
 
 ## Included Components
 - `android/` — Android WebView + embedded PHP server wrapper (`MainActivity.java`)

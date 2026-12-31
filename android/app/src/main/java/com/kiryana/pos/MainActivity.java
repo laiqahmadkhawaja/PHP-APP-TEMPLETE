@@ -16,6 +16,7 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.CookieManager;
@@ -42,6 +43,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import org.json.JSONObject;
 
@@ -112,7 +114,16 @@ public class MainActivity extends AppCompatActivity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return false;
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+                String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+                if (("http".equals(scheme) || "https".equals(scheme)) && ("127.0.0.1".equals(host) || "localhost".equals(host))) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception ignored) {}
+                return true;
             }
 
             @Override
@@ -157,7 +168,9 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        webView.addJavascriptInterface(new AndroidBridge(), "KiryanaAndroid");
+        AndroidBridge bridge = new AndroidBridge();
+        webView.addJavascriptInterface(bridge, "AndroidBridge");
+        webView.addJavascriptInterface(bridge, "KiryanaAndroid");
 
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
             String filename = URLUtil.guessFileName(url, contentDisposition, mimetype);
@@ -372,6 +385,84 @@ public class MainActivity extends AppCompatActivity {
                     notifyBackupResult(true, "بیک اپ محفوظ ہو گیا (Downloads/" + filename + ")");
                 } catch (Exception e) {
                     notifyBackupResult(false, "Backup error: " + e.getMessage());
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void printPage() {
+            runOnUiThread(MainActivity.this::printCurrentPage);
+        }
+
+        @JavascriptInterface
+        public void saveBase64ToDownloads(String base64Data, String filename, String mimeType) {
+            new Thread(() -> {
+                try {
+                    String clean = base64Data;
+                    int commaIdx = clean.indexOf(',');
+                    if (commaIdx >= 0) {
+                        clean = clean.substring(commaIdx + 1);
+                    }
+                    byte[] bytes = Base64.decode(clean, Base64.DEFAULT);
+                    String safeName = (filename == null || filename.trim().isEmpty()) ? "document.bin" : filename.replaceAll("[^A-Za-z0-9._-]", "_");
+                    String safeMime = (mimeType == null || mimeType.trim().isEmpty()) ? "application/octet-stream" : mimeType;
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                        values.put(MediaStore.Downloads.MIME_TYPE, safeMime);
+                        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                        Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                        if (uri == null) throw new IOException("MediaStore returned null URI");
+                        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                            if (out == null) throw new IOException("Failed to open output stream");
+                            out.write(bytes);
+                        }
+                    } else {
+                        File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                        if (!dir.exists()) dir.mkdirs();
+                        try (OutputStream out = new FileOutputStream(new File(dir, safeName))) {
+                            out.write(bytes);
+                        }
+                    }
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Saved to Downloads/" + safeName, Toast.LENGTH_LONG).show());
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Download failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void shareBase64File(String base64Data, String filename, String mimeType, String shareText) {
+            new Thread(() -> {
+                try {
+                    String clean = base64Data;
+                    int commaIdx = clean.indexOf(',');
+                    if (commaIdx >= 0) {
+                        clean = clean.substring(commaIdx + 1);
+                    }
+                    byte[] bytes = Base64.decode(clean, Base64.DEFAULT);
+                    String safeName = (filename == null || filename.trim().isEmpty()) ? "share.bin" : filename.replaceAll("[^A-Za-z0-9._-]", "_");
+                    String safeMime = (mimeType == null || mimeType.trim().isEmpty()) ? "*/*" : mimeType;
+
+                    File sharedDir = new File(getCacheDir(), "shared");
+                    if (!sharedDir.exists()) sharedDir.mkdirs();
+                    File outFile = new File(sharedDir, safeName);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                    }
+
+                    Uri contentUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", outFile);
+                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                    shareIntent.setType(safeMime);
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                    if (shareText != null && !shareText.isEmpty()) {
+                        shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+                    }
+                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    runOnUiThread(() -> startActivity(Intent.createChooser(shareIntent, "Share via")));
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Share failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
                 }
             }).start();
         }

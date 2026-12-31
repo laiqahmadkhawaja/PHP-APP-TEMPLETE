@@ -50,8 +50,8 @@ These issues were encountered and solved during development. **Never undo or bre
 ## 3. Step-by-Step Customization Checklist for Every New App
 
 > **Design Identity & Preserve PC Interface (Never Clone / Never Overwrite):**
-> - **Preserve PC Interface:** When adapting an existing PHP/MySQL web app, **NEVER overwrite or destroy its PC/Desktop layout** (sidebar, multi-column tables, hotkeys). Follow [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md) (modeled on `laiqahmadkhawaja/Kiryana`) so the exact same codebase runs cleanly on **PC (`>= 768px`, MySQL)** and **Android APK (`< 768px` responsive drawer, SQLite3)**.
-> - **Unique Brand Identity:** Only use [`UI_DESIGN_GUIDE.md`](./UI_DESIGN_GUIDE.md) for brand-new mobile-only apps, and **always** give every app its own **unique App Icon**, **domain-appropriate color palette**, **distinct card styling**, and **tailored navigation/layout**. Never leave the default Kiryana shop icon or `#166534` / `#134632` green colors.
+> - **Preserve PC Interface & Build Separate Mobile App (`mobile/`):** When adapting an existing PHP/MySQL web app, **NEVER overwrite or modify its PC/Desktop UI**. Follow [`HYBRID_ARCHITECTURE_GUIDE.md`](./HYBRID_ARCHITECTURE_GUIDE.md) to build a separate `mobile/` app version sharing the same database (`config/db.php`), and point `MainActivity.java` `BASE_URL` to `/mobile/`.
+> - **Unique Brand Identity & Quality Checklist:** Give every app its own **unique App Icon**, **domain-appropriate color palette**, **distinct card styling**, and **tailored navigation/layout**. Before pushing, verify every check in [`MOBILE_QUALITY_CHECKLIST.md`](./MOBILE_QUALITY_CHECKLIST.md) (native download/print/share, full-page unclipped ledger/bill export, no `glob()` errors).
 
 When setting up a new app from this template, gather or confirm the following values (ask the user only if ambiguous, otherwise derive cleanly from the repo/app name):
 - **App Name** (e.g. `Clinic POS`)
